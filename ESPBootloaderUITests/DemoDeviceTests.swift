@@ -35,7 +35,12 @@ final class DemoDeviceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["sample_app"].waitForExistence(timeout: 10))
         tap(slot(2).descendants(matching: .any)["More"].firstMatch)
         tap(app.descendants(matching: .any)["Remove…"].firstMatch)
+        #if os(macOS)
+        // Outside the dialog, the Touch Bar has a button with the same name, which can't be clicked.
+        tap(app.sheets.buttons["Remove"].firstMatch)
+        #else
         tap(app.buttons["Remove"].firstMatch)
+        #endif
         XCTAssertTrue(app.staticTexts["sample_app"].waitForNonExistence(timeout: 10))
     }
 
