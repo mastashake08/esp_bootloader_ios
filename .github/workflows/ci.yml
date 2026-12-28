@@ -5,6 +5,10 @@ on:
     branches: ["**"]
   pull_request:
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -21,7 +25,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: mastashake08/esp_bootloader
-          ref: d17dad5
+          ref: d17dad554213556aaba5fd71763d77b0205832c7
           path: firmware
       - name: Build the device side
         run: >
