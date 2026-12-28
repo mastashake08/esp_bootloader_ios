@@ -23,6 +23,9 @@ final class DemoDeviceTests: XCTestCase {
         tap(app.descendants(matching: .any)["Use Sample App"].firstMatch)
         let confirm = app.buttons["confirm-install"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        #if os(iOS)
+        XCTAssertTrue(app.switches["Start after installing"].firstMatch.isHittable, "Hidden until you scroll")
+        #endif
         takeScreenshot("3-confirm")
         tap(confirm)
 
@@ -35,7 +38,12 @@ final class DemoDeviceTests: XCTestCase {
         XCTAssertTrue(app.staticTexts["sample_app"].waitForExistence(timeout: 10))
         tap(slot(2).descendants(matching: .any)["More"].firstMatch)
         tap(app.descendants(matching: .any)["Remove…"].firstMatch)
+        #if os(macOS)
+        // Outside the dialog, the Touch Bar has a button with the same name, which can't be clicked.
+        tap(app.sheets.buttons["Remove"].firstMatch)
+        #else
         tap(app.buttons["Remove"].firstMatch)
+        #endif
         XCTAssertTrue(app.staticTexts["sample_app"].waitForNonExistence(timeout: 10))
     }
 

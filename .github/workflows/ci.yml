@@ -55,14 +55,22 @@ jobs:
         run: |
           id=$(xcrun simctl list devices available --json |
             jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
-          xcrun simctl boot "$id"
+          echo "id=$id" >> "$GITHUB_OUTPUT"
           echo "destination=id=$id" >> "$GITHUB_OUTPUT"
-      - name: Build and test
+      - name: Build
         run: >
-          xcodebuild test -project ESPBootloader.xcodeproj -scheme ESPBootloader
+          xcodebuild build-for-testing -project ESPBootloader.xcodeproj -scheme ESPBootloader
+          -destination "${{ matrix.destination || steps.simulator.outputs.destination }}"
+          CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+      # Launching the app times out while the simulator is still starting, so wait until it is done.
+      - name: Start the simulator
+        if: matrix.platform == 'iOS'
+        run: xcrun simctl bootstatus "${{ steps.simulator.outputs.id }}" -b
+      - name: Test
+        run: >
+          xcodebuild test-without-building -project ESPBootloader.xcodeproj -scheme ESPBootloader
           -destination "${{ matrix.destination || steps.simulator.outputs.destination }}"
           -resultBundlePath result.xcresult
-          CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
       - name: Export screenshots
         if: always()
         run: xcrun xcresulttool export attachments --path result.xcresult --output-path screenshots
