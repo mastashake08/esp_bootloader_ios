@@ -71,3 +71,10 @@ jobs:
         with:
           name: screenshots-${{ matrix.platform }}
           path: screenshots
+      - name: Print small screenshots
+        if: always()
+        run: |
+          jq -r '.[].attachments[] | [.exportedFileName, .suggestedHumanReadableName] | @tsv' screenshots/manifest.json | grep png | while IFS=$'\t' read -r file name; do
+            sips -s format jpeg -s formatOptions 60 -Z 900 "screenshots/$file" --out small.jpg > /dev/null
+            echo "SHOT $name $(base64 -i small.jpg | tr -d '\n')"
+          done
