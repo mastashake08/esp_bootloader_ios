@@ -27,6 +27,16 @@ struct InstallView: View {
     var body: some View {
         NavigationStack {
             Form {
+                if !warnings.isEmpty {
+                    Section {
+                        ForEach(warnings, id: \.self) { warning in
+                            Label(warning, systemImage: "exclamationmark.triangle")
+                        }
+                    }
+                }
+                Section {
+                    Toggle("Start after installing", isOn: $startAfterwards)
+                }
                 Section {
                     LabeledContent("Name", value: candidate.name)
                     if let description = candidate.image.description {
@@ -37,16 +47,6 @@ struct InstallView: View {
                     }
                     LabeledContent("Chip", value: candidate.image.chip)
                     LabeledContent("Size", value: candidate.image.data.count.formatted(.byteCount(style: .memory)))
-                }
-                if !warnings.isEmpty {
-                    Section {
-                        ForEach(warnings, id: \.self) { warning in
-                            Label(warning, systemImage: "exclamationmark.triangle")
-                        }
-                    }
-                }
-                Section {
-                    Toggle("Start after installing", isOn: $startAfterwards)
                 }
             }
             .formStyle(.grouped)
@@ -69,7 +69,7 @@ struct InstallView: View {
             }
         }
         #if os(macOS)
-        .frame(width: 420, height: 440)
+        .frame(width: 420, height: 400)
         #else
         .presentationDetents([.medium, .large])
         #endif

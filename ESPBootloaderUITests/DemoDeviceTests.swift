@@ -23,6 +23,9 @@ final class DemoDeviceTests: XCTestCase {
         tap(app.descendants(matching: .any)["Use Sample App"].firstMatch)
         let confirm = app.buttons["confirm-install"].firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 10))
+        #if os(iOS)
+        XCTAssertTrue(app.switches["Start after installing"].firstMatch.isHittable, "Hidden until you scroll")
+        #endif
         takeScreenshot("3-confirm")
         tap(confirm)
 

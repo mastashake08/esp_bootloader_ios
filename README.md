@@ -7,6 +7,8 @@ An app that manages the apps on an ESP32 over Bluetooth. It works with devices t
 - Install an app from a `.bin` file, with progress
 - Start, replace and remove apps
 
+![The list of apps on a device, an install in progress, and a started app](docs/iphone.jpg)
+
 One SwiftUI codebase runs natively on iPhone, iPad and Mac.
 
 **Requirements:** iOS 17 or macOS 14, and Xcode 16 or newer to build it.
