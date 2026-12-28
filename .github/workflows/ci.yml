@@ -1,0 +1,73 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    name: Protocol tests
+    # Branches of this repository are tested on push. This leaves pull requests from forks.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: ubuntu-latest
+    container: swift:6.1-noble
+    steps:
+      - uses: actions/checkout@v7
+      # The device's own protocol code, for the app to talk to.
+      - uses: actions/checkout@v7
+        with:
+          repository: mastashake08/esp_bootloader
+          ref: d17dad554213556aaba5fd71763d77b0205832c7
+          path: firmware
+      - name: Build the device side
+        run: >
+          clang++ -std=c++17 -I firmware/src -I firmware/test/host
+          firmware/test/host/session_bridge.cpp firmware/src/transfer_session.cpp -o session_bridge
+      - run: swift test --package-path BootloaderKit
+        env:
+          SESSION_BRIDGE: ${{ github.workspace }}/session_bridge
+
+  app:
+    name: App (${{ matrix.platform }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: iOS
+          - platform: macOS
+            destination: platform=macOS
+    steps:
+      - uses: actions/checkout@v7
+      - name: Choose a simulator
+        id: simulator
+        if: matrix.platform == 'iOS'
+        run: |
+          id=$(xcrun simctl list devices available --json |
+            jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid')
+          xcrun simctl boot "$id"
+          echo "destination=id=$id" >> "$GITHUB_OUTPUT"
+      - name: Build and test
+        run: >
+          xcodebuild test -project ESPBootloader.xcodeproj -scheme ESPBootloader
+          -destination "${{ matrix.destination || steps.simulator.outputs.destination }}"
+          -resultBundlePath result.xcresult
+          CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM=
+      - name: Export screenshots
+        if: always()
+        run: xcrun xcresulttool export attachments --path result.xcresult --output-path screenshots
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: screenshots-${{ matrix.platform }}
+          path: screenshots
